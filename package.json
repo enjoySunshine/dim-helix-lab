@@ -37,6 +37,7 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint",
+    "verify:rings": "node verify-rings.mjs",
     "prepublishOnly": "rm -rf dist && rollup -c"
   },
   "engines": {

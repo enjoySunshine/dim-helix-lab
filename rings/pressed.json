@@ -1,0 +1,22 @@
+{
+  "ring": "pressed",
+  "name": "压着走",
+  "comment": "压着走这圈的五档灯面，一起留着。灯收到 232,96,40 就停在第五档。",
+  "channelOrder": ["R", "G", "B"],
+  "tierTimes": [0, 0.25, 0.5, 0.75, 1],
+  "sharedStart": [16, 48, 32],
+  "stopColor": [232, 96, 40],
+  "stopRule": "收到 [232,96,40] 即停在第五档，不再外推",
+  "helixMatch": {
+    "library": "d3-interpolate (src/cubehelix.js)",
+    "call": "interpolateCubehelix.gamma(2.2)('rgb(16, 48, 32)', 'rgb(232, 96, 40)')",
+    "note": "五个档位的库取整输出与本表逐字一致；γ 在约 2.18–2.21 的舍入平台内均可复现整数表，2.2 为干净的压暗指数。"
+  },
+  "stops": [
+    { "tier": 0, "label": "第一档", "position": "出发", "t": 0,    "rgb": [16, 48, 32], "hex": "#103020" },
+    { "tier": 1, "label": "第二档", "position": "四分之一", "t": 0.25, "rgb": [18, 58, 15], "hex": "#123a0f" },
+    { "tier": 2, "label": "第三档", "position": "一半", "t": 0.5,  "rgb": [47, 74, 0],  "hex": "#2f4a00" },
+    { "tier": 3, "label": "第四档", "position": "四分之三", "t": 0.75, "rgb": [122, 87, 0], "hex": "#7a5700" },
+    { "tier": 4, "label": "第五档", "position": "终点", "t": 1,    "rgb": [232, 96, 40], "hex": "#e86028", "stopping": true }
+  ]
+}

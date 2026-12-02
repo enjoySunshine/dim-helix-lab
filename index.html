@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dim-helix-lab · 两圈五档灯面台账</title>
+<style>
+  :root {
+    --bg: #0a0d13;
+    --bg-soft: #10141d;
+    --card: #141a27;
+    --card-2: #182031;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --ink: #e9edf6;
+    --muted: #9aa6bd;
+    --faint: #6b768c;
+    --pressed: #ff9d5c;
+    --following: #5ec8e8;
+    --good: #7bd88f;
+    --warn: #ffd166;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(255, 157, 92, 0.10), transparent 60%),
+      radial-gradient(900px 520px at 88% -6%, rgba(94, 200, 232, 0.10), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font: 14px/1.7 var(--sans);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page { max-width: 1280px; margin: 0 auto; padding: 34px 24px 70px; }
+
+  header.hero { margin-bottom: 26px; }
+  .eyebrow {
+    margin: 0 0 8px;
+    color: var(--pressed);
+    font: 600 12px/1.4 var(--mono);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  h1 { margin: 0 0 12px; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.22; letter-spacing: 0.01em; }
+  .lede { max-width: 920px; margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+  .stop-badge {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    border: 1px solid rgba(232, 96, 40, 0.45);
+    background: rgba(232, 96, 40, 0.10);
+    color: #ffd9c4;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 13.5px;
+  }
+  .stop-badge code { color: #ffb98f; }
+
+  section { margin-top: 26px; }
+  .section-title {
+    display: flex; align-items: baseline; gap: 12px;
+    margin: 0 0 14px; font-size: 19px; font-weight: 700;
+  }
+  .section-title .idx {
+    font: 700 12px/1 var(--mono); color: var(--bg);
+    background: linear-gradient(135deg, var(--pressed), var(--following));
+    border-radius: 6px; padding: 4px 7px;
+  }
+  .section-sub { margin: -6px 0 14px; color: var(--muted); font-size: 13.5px; }
+
+  .card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
+  }
+
+  /* 滑块控制台 */
+  .console { display: grid; grid-template-columns: minmax(260px, 1.1fr) 2fr; gap: 22px; align-items: center; }
+  .slider-wrap label { display: block; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: var(--pressed); height: 28px; }
+  .slider-meta { display: flex; justify-content: space-between; margin-top: 2px; color: var(--faint); font: 12px var(--mono); }
+  .live-readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .live-chip {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,0.025);
+  }
+  .live-dot { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none; box-shadow: 0 0 18px rgba(255,255,255,0.08); }
+  .live-chip .who { font-size: 12.5px; font-weight: 700; }
+  .live-chip.pressed .who { color: var(--pressed); }
+  .live-chip.following .who { color: var(--following); }
+  .live-chip .val { font: 12px/1.5 var(--mono); color: var(--muted); word-break: break-all; }
+  #push-position { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+
+  /* 双环 */
+  .rings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .ring-panel { display: flex; flex-direction: column; gap: 16px; }
+  .ring-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .ring-name { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+  .ring-name .tag { font: 600 11px/1 var(--mono); border-radius: 999px; padding: 5px 10px; border: 1px solid currentColor; }
+  .ring-panel.pressed .ring-name { color: var(--pressed); }
+  .ring-panel.following .ring-name { color: var(--following); }
+  .ring-call { font: 11.5px/1.5 var(--mono); color: var(--faint); text-align: right; word-break: break-all; }
+  .ring-stage { display: flex; justify-content: center; }
+  .ring-svg { width: min(100%, 340px); height: auto; }
+  .seg { fill: none; stroke-width: 26; }
+  .track { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 26; }
+  .center-disc { stroke: rgba(255, 255, 255, 0.22); stroke-width: 2; }
+  .ring-readout { text-align: center; font: 12.5px/1.6 var(--mono); color: var(--muted); min-height: 2.2em; }
+
+  .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .tier-card {
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .tier-swatch { height: 46px; border-bottom: 1px solid var(--line); }
+  .tier-body { padding: 7px 8px 9px; }
+  .tier-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .tier-rgb { font: 700 12.5px/1.5 var(--mono); color: var(--ink); }
+  .tier-hex { font: 11px/1.5 var(--mono); color: var(--faint); }
+
+  /* 表格 */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: rgba(255, 255, 255, 0.045); color: var(--muted); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.mono, .mono { font-family: var(--mono); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.25); }
+  .pos-pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+  .diff-pos { color: var(--good); font-weight: 700; }
+  .diff-neg { color: var(--warn); font-weight: 700; }
+
+  .callout {
+    margin-top: 14px; border-left: 3px solid var(--pressed);
+    background: rgba(255, 157, 92, 0.07); border-radius: 0 12px 12px 0;
+    padding: 12px 16px; color: #f3d9c8; font-size: 14px;
+  }
+  .callout.cyan { border-color: var(--following); background: rgba(94, 200, 232, 0.07); color: #d2f1f9; }
+  .callout code, p code, li code, pre code { color: #ffd9a8; }
+
+  .helix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .helix-card h3 { margin: 0 0 8px; font-size: 15px; }
+  .helix-card.pressed h3 { color: var(--pressed); }
+  .helix-card.following h3 { color: var(--following); }
+  .helix-card pre {
+    margin: 8px 0 0; padding: 12px 14px; border-radius: 12px;
+    background: #0c1018; border: 1px solid var(--line);
+    overflow-x: auto; font: 12px/1.7 var(--mono); color: #cdd7ea; white-space: pre;
+  }
+  .helix-card p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+
+  .math-log { columns: 2; column-gap: 28px; }
+  .math-log p {
+    break-inside: avoid; margin: 0 0 10px; padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: rgba(255, 255, 255, 0.022);
+    font-size: 13px; color: #d6deee;
+  }
+  .math-log strong { color: var(--ink); }
+
+  .archive-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .file-list { list-style: none; margin: 0; padding: 0; }
+  .file-list li { padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .file-list li:last-child { border-bottom: none; }
+  .file-list code { color: #a9e6c0; }
+  .fact-list { margin: 0; padding-left: 20px; color: var(--muted); }
+  .fact-list li { margin-bottom: 9px; }
+  .fact-list strong { color: var(--ink); }
+  pre.cmd {
+    margin: 0; padding: 14px 16px; border-radius: 12px;
+    background: #0c1018; border: 1px solid var(--line);
+    font: 12.5px/1.8 var(--mono); color: #cdd7ea; overflow-x: auto;
+  }
+  footer { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px; text-align: center; }
+
+  @media (max-width: 980px) {
+    .console { grid-template-columns: 1fr; }
+    .rings-grid, .helix-grid, .archive-grid { grid-template-columns: 1fr; }
+    .math-log { columns: 1; }
+    .ring-call { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <p class="eyebrow">dim-helix-lab · RGB 五档台账</p>
+    <h1>两圈灯的五档推动：<span style="color:var(--pressed)">压着走</span> 与 <span style="color:var(--following)">照着走</span></h1>
+    <p class="lede">
+      这圈灯的明度压着推。出发两套都是 <span class="mono">16、48、32</span>；收到 <span class="mono">232、96、40</span> 的时候两套再碰上。
+      一次推动分五档（出发、四分之一、一半、四分之三、终点），两圈在每一档的灯面读数与全部加减对账都留在此页和仓库数据里。
+    </p>
+    <div class="stop-badge">
+      <span>停档规则</span>
+      <code>灯收到 232、96、40 就停在这一档</code>
+      <span style="color:var(--muted)">（第五档，t = 1）</span>
+    </div>
+  </header>
+
+  <!-- 实时推程控制台 -->
+  <section class="card console" aria-label="推程滑块">
+    <div class="slider-wrap">
+      <label for="push-t">拖动推程 t（五档关键帧之间按 RGB 直线插值）</label>
+      <input id="push-t" type="range" min="0" max="1" step="0.001" value="0.5">
+      <div class="slider-meta"><span>0 出发</span><span>¼</span><span>½</span><span>¾</span><span>1 终点</span></div>
+      <p id="push-position" style="margin:10px 0 0"></p>
+    </div>
+    <div class="live-readouts">
+      <div class="live-chip pressed">
+        <span class="live-dot" id="dot-pressed" style="background:rgb(47,74,0)"></span>
+        <div>
+          <div class="who">压着走 · 实时灯面</div>
+          <div class="val" id="readout-pressed">t = 0.500</div>
+        </div>
+      </div>
+      <div class="live-chip following">
+        <span class="live-dot" id="dot-following" style="background:rgb(71,105,4)"></span>
+        <div>
+          <div class="who">照着走 · 实时灯面</div>
+          <div class="val" id="readout-following">t = 0.500</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 双环五档 -->
+  <section>
+    <h2 class="section-title"><span class="idx">01</span>两圈五档灯面（弧段即五个档位）</h2>
+    <p class="section-sub">每圈五条弧按档位顺序排列（顶部缺口为第一档起点方向），弧色就是该档实测灯面；中心圆为滑块当前推程的插值色。</p>
+    <div class="rings-grid">
+
+      <article class="card ring-panel pressed">
+        <div class="ring-head">
+          <div class="ring-name">压着走 <span class="tag">PRESSED · 五档整圈留着</span></div>
+          <div class="ring-call">cubehelix.gamma(2.2)<br>from rgb(16, 48, 32) to rgb(232, 96, 40)</div>
+        </div>
+        <div class="ring-stage">
+          <svg class="ring-svg" viewBox="0 0 260 260" role="img" aria-label="压着走五档色环">
+            <circle class="track" cx="130" cy="130" r="92"></circle>
+            <path class="seg" d="M 134.01 38.09 A 92 92 0 0 1 216.17 97.78" stroke="#103020" style="filter:drop-shadow(0 0 6px #10302066)"></path>
+            <path class="seg" d="M 218.65 105.41 A 92 92 0 0 1 187.27 202" stroke="#123a0f" style="filter:drop-shadow(0 0 6px #123a0f66)"></path>
+            <path class="seg" d="M 180.78 206.72 A 92 92 0 0 1 79.22 206.72" stroke="#2f4a00" style="filter:drop-shadow(0 0 6px #2f4a0066)"></path>
+            <path class="seg" d="M 72.73 202 A 92 92 0 0 1 41.35 105.41" stroke="#7a5700" style="filter:drop-shadow(0 0 6px #7a570066)"></path>
+            <path class="seg" d="M 43.83 97.78 A 92 92 0 0 1 125.99 38.09" stroke="#e86028" style="filter:drop-shadow(0 0 6px #e8602888)"></path>
+            <circle class="center-disc" id="disc-pressed" cx="130" cy="130" r="44" fill="#2f4a00"></circle>
+          </svg>
+        </div>
+        <div class="ring-readout" id="ring-readout-pressed">第三档（一半）：47、74、0 · #2f4a00</div>
+        <div class="tier-grid">
+          <article class="tier-card" data-ring="pressed" data-tier="0" data-rgb="16,48,32" data-channels="16,48,32">
+            <div class="tier-swatch" style="background:rgb(16,48,32)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第一档 · 出发</div>
+              <div class="tier-rgb">16、48、32</div>
+              <div class="tier-hex">#103020</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="pressed" data-tier="1" data-rgb="18,58,15" data-channels="18,58,15">
+            <div class="tier-swatch" style="background:rgb(18,58,15)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第二档 · 四分之一</div>
+              <div class="tier-rgb">18、58、15</div>
+              <div class="tier-hex">#123a0f</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="pressed" data-tier="2" data-rgb="47,74,0" data-channels="47,74,0">
+            <div class="tier-swatch" style="background:rgb(47,74,0)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第三档 · 一半</div>
+              <div class="tier-rgb">47、74、0</div>
+              <div class="tier-hex">#2f4a00</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="pressed" data-tier="3" data-rgb="122,87,0" data-channels="122,87,0">
+            <div class="tier-swatch" style="background:rgb(122,87,0)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第四档 · 四分之三</div>
+              <div class="tier-rgb">122、87、0</div>
+              <div class="tier-hex">#7a5700</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="pressed" data-tier="4" data-rgb="232,96,40" data-channels="232,96,40">
+            <div class="tier-swatch" style="background:rgb(232,96,40)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第五档 · 终点（停档）</div>
+              <div class="tier-rgb">232、96、40</div>
+              <div class="tier-hex">#e86028</div>
+            </div>
+          </article>
+        </div>
+      </article>
+
+      <article class="card ring-panel following">
+        <div class="ring-head">
+          <div class="ring-name">照着走 <span class="tag">FOLLOWING · 中间三档在另一圈</span></div>
+          <div class="ring-call">interpolateCubehelix<br>from rgb(16, 48, 32) to rgb(232, 96, 40)</div>
+        </div>
+        <div class="ring-stage">
+          <svg class="ring-svg" viewBox="0 0 260 260" role="img" aria-label="照着走五档色环">
+            <circle class="track" cx="130" cy="130" r="92"></circle>
+            <path class="seg" d="M 134.01 38.09 A 92 92 0 0 1 216.17 97.78" stroke="#103020" style="filter:drop-shadow(0 0 6px #10302066)"></path>
+            <path class="seg" d="M 218.65 105.41 A 92 92 0 0 1 187.27 202" stroke="#1d5219" style="filter:drop-shadow(0 0 6px #1d521966)"></path>
+            <path class="seg" d="M 180.78 206.72 A 92 92 0 0 1 79.22 206.72" stroke="#476904" style="filter:drop-shadow(0 0 6px #47690466)"></path>
+            <path class="seg" d="M 72.73 202 A 92 92 0 0 1 41.35 105.41" stroke="#916c00" style="filter:drop-shadow(0 0 6px #916c0066)"></path>
+            <path class="seg" d="M 43.83 97.78 A 92 92 0 0 1 125.99 38.09" stroke="#e86028" style="filter:drop-shadow(0 0 6px #e8602888)"></path>
+            <circle class="center-disc" id="disc-following" cx="130" cy="130" r="44" fill="#476904"></circle>
+          </svg>
+        </div>
+        <div class="ring-readout" id="ring-readout-following">第三档（一半）：71、105、4 · #476904</div>
+        <div class="tier-grid">
+          <article class="tier-card" data-ring="following" data-tier="0" data-rgb="16,48,32" data-channels="16,48,32">
+            <div class="tier-swatch" style="background:rgb(16,48,32)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第一档 · 出发</div>
+              <div class="tier-rgb">16、48、32</div>
+              <div class="tier-hex">#103020</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="following" data-tier="1" data-rgb="29,82,25" data-channels="29,82,25">
+            <div class="tier-swatch" style="background:rgb(29,82,25)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第二档 · 四分之一</div>
+              <div class="tier-rgb">29、82、25</div>
+              <div class="tier-hex">#1d5219</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="following" data-tier="2" data-rgb="71,105,4" data-channels="71,105,4">
+            <div class="tier-swatch" style="background:rgb(71,105,4)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第三档 · 一半</div>
+              <div class="tier-rgb">71、105、4</div>
+              <div class="tier-hex">#476904</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="following" data-tier="3" data-rgb="145,108,0" data-channels="145,108,0">
+            <div class="tier-swatch" style="background:rgb(145,108,0)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第四档 · 四分之三</div>
+              <div class="tier-rgb">145、108、0</div>
+              <div class="tier-hex">#916c00</div>
+            </div>
+          </article>
+          <article class="tier-card" data-ring="following" data-tier="4" data-rgb="232,96,40" data-channels="232,96,40">
+            <div class="tier-swatch" style="background:rgb(232,96,40)"></div>
+            <div class="tier-body">
+              <div class="tier-label">第五档 · 终点（停档）</div>
+              <div class="tier-rgb">232、96、40</div>
+              <div class="tier-hex">#e86028</div>
+            </div>
+          </article>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 同档跨圈对账 -->
+  <section>
+    <h2 class="section-title"><span class="idx">02</span>同一档位上，两圈差多少</h2>
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>位置</th><th>压着走</th><th>照着走</th>
+              <th>红差（照−压）</th><th>绿差</th><th>蓝差</th><th>嵌套减法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pos-pill">第二档 · 四分之一</span></td>
+              <td class="mono"><span class="dot" style="background:rgb(18,58,15)"></span>18、58、15</td>
+              <td class="mono"><span class="dot" style="background:rgb(29,82,25)"></span>29、82、25</td>
+              <td class="mono diff-pos">11（29−18）</td>
+              <td class="mono diff-pos">24（82−58）</td>
+              <td class="mono diff-pos">10（25−15）</td>
+              <td class="mono">24−11=13；13−10=3</td>
+            </tr>
+            <tr>
+              <td><span class="pos-pill">第三档 · 一半</span></td>
+              <td class="mono"><span class="dot" style="background:rgb(47,74,0)"></span>47、74、0</td>
+              <td class="mono"><span class="dot" style="background:rgb(71,105,4)"></span>71、105、4</td>
+              <td class="mono diff-pos">24（71−47）</td>
+              <td class="mono diff-pos">31（105−74）</td>
+              <td class="mono diff-pos">4（4−0）</td>
+              <td class="mono">31−24=7</td>
+            </tr>
+            <tr>
+              <td><span class="pos-pill">第四档 · 四分之三</span></td>
+              <td class="mono"><span class="dot" style="background:rgb(122,87,0)"></span>122、87、0</td>
+              <td class="mono"><span class="dot" style="background:rgb(145,108,0)"></span>145、108、0</td>
+              <td class="mono diff-pos">23（145−122）</td>
+              <td class="mono diff-pos">21（108−87）</td>
+              <td class="mono">0（蓝都为 0）</td>
+              <td class="mono">23−21=2；蓝差是 0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 通道分段账 -->
+  <section>
+    <h2 class="section-title"><span class="idx">03</span>红 / 绿 / 蓝 三通道五档分段账</h2>
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>通道</th><th>圈</th><th>五档序列（R/G/B 各自）</th><th>逐档差（后−前）</th><th>题面口径的分段与闭合</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td rowspan="2">红 R</td>
+              <td><span style="color:var(--pressed);font-weight:700">压着走</span></td>
+              <td class="mono">16、18、47、122、232</td>
+              <td class="mono">2、29、75、110</td>
+              <td class="mono">2+29=31；31+75=106；106+110=216；232−16 也是 216</td>
+            </tr>
+            <tr>
+              <td><span style="color:var(--following);font-weight:700">照着走</span></td>
+              <td class="mono">16、29、71、145、232</td>
+              <td class="mono">13、42、74、87</td>
+              <td class="mono">13+42=55；55+74=129；129+87=216；首尾差同样 216。<strong>总涨幅一样，分段不一样</strong></td>
+            </tr>
+            <tr>
+              <td rowspan="2">绿 G</td>
+              <td><span style="color:var(--pressed);font-weight:700">压着走</span></td>
+              <td class="mono">48、58、74、87、96</td>
+              <td class="mono">10、16、13、9</td>
+              <td class="mono">10+16=26；26+13=39；39+9=48；96−48 也是 48。<strong>五档依次变大，没有回头</strong></td>
+            </tr>
+            <tr>
+              <td><span style="color:var(--following);font-weight:700">照着走</span></td>
+              <td class="mono">48、82、105、108、96</td>
+              <td class="mono">34、23、3、−12</td>
+              <td class="mono">四分之三升到 108，终点退回 96，退了 12；108 是五档里最高的一档</td>
+            </tr>
+            <tr>
+              <td rowspan="2">蓝 B</td>
+              <td><span style="color:var(--pressed);font-weight:700">压着走</span></td>
+              <td class="mono">32、15、0、0、40</td>
+              <td class="mono">−17、−15、0、40</td>
+              <td class="mono">下降量 17、15（32−15=17，15−0=15）；一半与四分之三都是 0，<strong>这两档连着</strong>；终点 0→40</td>
+            </tr>
+            <tr>
+              <td><span style="color:var(--following);font-weight:700">照着走</span></td>
+              <td class="mono">32、25、4、0、40</td>
+              <td class="mono">−7、−21、−4、40</td>
+              <td class="mono">下降量 7、21、4（32−25=7，25−4=21，4−0=4）；一半还剩 4，只在四分之三为 0；终点 0→40</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三路加总 -->
+  <section>
+    <h2 class="section-title"><span class="idx">04</span>三路加总：两圈都从 96 走到 368</h2>
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>圈</th><th>五档三路加总</th><th>逐段变化</th><th>账</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span style="color:var(--pressed);font-weight:700">压着走</span></td>
+              <td class="mono">96、91、121、209、368</td>
+              <td class="mono">−5、30、88、159</td>
+              <td class="mono">16+48+32=96；18+58+15=91；47+74+0=121；122+87+0=209；232+96+40=368。首段先少 5（96−91=5），其后 121−91=30、209−121=88、368−209=159</td>
+            </tr>
+            <tr>
+              <td><span style="color:var(--following);font-weight:700">照着走</span></td>
+              <td class="mono">96、136、180、253、368</td>
+              <td class="mono">40、44、73、115</td>
+              <td class="mono">29+82+25=136；71+105+4=180；145+108+0=253；首段 136−96=40，其后 180−136=44、253−180=73、368−253=115</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="callout">两套从出发到终点都涨 <strong>368 − 96 = 272</strong>。压着走第一段先少 5（−5），照着走第一段先多 40（+40）；<strong>40 加 5 等于 45</strong>——正好等于第二档两圈加总之差 136 − 91 = 45，也等于该档三通道跨圈差之和 11 + 24 + 10。</div>
+  </section>
+
+  <!-- 螺旋机制复现 -->
+  <section>
+    <h2 class="section-title"><span class="idx">05</span>用仓库里的 cubehelix 把两条路径复现出来</h2>
+    <p class="section-sub">本仓库是 d3-interpolate（包名 dim-helix-lab）。把共用的首尾色交给 cubehelix 插值，五档整数灯面与库的取整输出逐字对上：</p>
+    <div class="helix-grid">
+      <div class="card helix-card following">
+        <h3>照着走 = 默认 cubehelix（γ = 1，短色相）</h3>
+        <pre>interpolateCubehelix(
+  "rgb(16, 48, 32)", "rgb(232, 96, 40)"
+)(t)  at  t = 0, ¼, ½, ¾, 1
+
+→ rgb(16, 48, 32)
+→ rgb(29, 82, 25)
+→ rgb(71, 105, 4)
+→ rgb(145, 108, 0)
+→ rgb(232, 96, 40)   // 与照着走五档逐字一致</pre>
+        <p>默认路径在四分之三的原始蓝分量约 −0.8，转出整数时落到 0，所以照着走的蓝一半还剩 4、四分之三才是 0；绿通道在四分之三擦到 108 的峰值后回到终点 96。</p>
+      </div>
+      <div class="card helix-card pressed">
+        <h3>压着走 = 同一条 helix，明度指数压到 γ = 2.2</h3>
+        <pre>interpolateCubehelix.gamma(2.2)(
+  "rgb(16, 48, 32)", "rgb(232, 96, 40)"
+)(t)  at  t = 0, ¼, ½, ¾, 1
+
+→ rgb(16, 48, 32)
+→ rgb(18, 58, 15)
+→ rgb(47, 74, 0)
+→ rgb(122, 87, 0)
+→ rgb(232, 96, 40)   // 与压着走五档逐字一致</pre>
+        <p>γ &gt; 1 把明度曲线 <code>l(t^γ)</code> 压向出发的暗端，中段灯面更暗，正是“明度压着推”。整数灯面把 γ 约束在约 2.18–2.21 的舍入平台，2.2 是干净的压暗指数；此时一半/四分之三的原始蓝分量约 −5.6 / −12.8，跑出色域被钳到 0，所以压着走的蓝这两档连着为 0。</p>
+      </div>
+    </div>
+    <div class="callout cyan">五档本身是关键帧：<code>piecewise(interpolateRgb, 五档色)</code> 在五个档位时刻精确回到各自灯面。若只按首尾做均匀 RGB 直推再五采样，得到的是 <span class="mono">rgb(70, 60, 34) / rgb(124, 72, 36) / rgb(178, 84, 38)</span>，与两圈中间档都不同——所以这五档必须作为两圈各自的关键帧一起留着。</div>
+  </section>
+
+  <!-- 题面原账 -->
+  <section>
+    <h2 class="section-title"><span class="idx">06</span>题面原账（逐句可复核）</h2>
+    <div class="math-log">
+      <p>推到一半，压着走的灯面是 <strong>47、74、0</strong>，蓝已经是 0；照着走那圈这时是 <strong>71、105、4</strong>，蓝还剩 4。红少 24，71 减 47 等于 24；绿少 31，105 减 74 等于 31；蓝少 4，4 减 0 等于 4。31 减 24 等于 7。</p>
+      <p>四分之一压着走是 <strong>18、58、15</strong>，照着走是 <strong>29、82、25</strong>。红少 11，29 减 18 等于 11；绿少 24，82 减 58 等于 24；蓝少 10，25 减 15 等于 10。24 减 11 等于 13，13 减 10 等于 3。</p>
+      <p>四分之三两套蓝都是 0。压着走是 <strong>122、87、0</strong>，照着走是 <strong>145、108、0</strong>。红少 23，145 减 122 等于 23；绿少 21，108 减 87 等于 21；23 减 21 等于 2；蓝差是 0。</p>
+      <p>压着走的红五档是 <strong>16、18、47、122、232</strong>。18 减 16 等于 2，47 减 18 等于 29，122 减 47 等于 75，232 减 122 等于 110；2 加 29 等于 31，31 加 75 等于 106，106 加 110 等于 216；232 减 16 也是 216。</p>
+      <p>照着走的红五档是 <strong>16、29、71、145、232</strong>。29 减 16 等于 13，71 减 29 等于 42，145 减 71 等于 74，232 减 145 等于 87；13 加 42 等于 55，55 加 74 等于 129，129 加 87 等于 216。红的总涨幅一样，都是 216，分段不一样。</p>
+      <p>压着走的绿五档是 <strong>48、58、74、87、96</strong>。58 减 48 等于 10，74 减 58 等于 16，87 减 74 等于 13，96 减 87 等于 9；10 加 16 等于 26，26 加 13 等于 39，39 加 9 等于 48；96 减 48 也是 48。</p>
+      <p>照着走的绿五档是 <strong>48、82、105、108、96</strong>。82 减 48 等于 34，105 减 82 等于 23，108 减 105 等于 3，108 减 96 等于 12。照着走的绿在四分之三升到 108，终点退回 96，退了 12；压着走的绿没有这下回退，96 是五档里最大的。</p>
+      <p>压着走的蓝五档是 <strong>32、15、0、0、40</strong>。32 减 15 等于 17，15 减 0 等于 15，四分之三仍是 0，终点从 0 涨到 40。照着走的蓝五档是 <strong>32、25、4、0、40</strong>。32 减 25 等于 7，25 减 4 等于 21，4 减 0 等于 4；照着走的蓝在一半还剩 4，压着走的蓝在一半已经是 0。</p>
+      <p>压着走的三路加总是 <strong>96、91、121、209、368</strong>。16 加 48 加 32 等于 96；18 加 58 加 15 等于 91；47 加 74 加 0 等于 121；122 加 87 加 0 等于 209；232 加 96 加 40 等于 368。96 减 91 等于 5，第一段加总先少 5；121 减 91 等于 30，209 减 121 等于 88，368 减 209 等于 159。</p>
+      <p>照着走的三路加总是 <strong>96、136、180、253、368</strong>。29 加 82 加 25 等于 136；71 加 105 加 4 等于 180；145 加 108 加 0 等于 253；136 减 96 等于 40，180 减 136 等于 44，253 减 180 等于 73，368 减 253 等于 115；368 减 96 等于 272。两套从出发到终点都涨 272。压着走的第一段先少 5，照着走的第一段先多 40；40 加 5 等于 45。</p>
+    </div>
+  </section>
+
+  <!-- 留档与校验入口 -->
+  <section>
+    <h2 class="section-title"><span class="idx">07</span>五档留档与一键校验</h2>
+    <div class="archive-grid">
+      <div class="card">
+        <ul class="file-list">
+          <li><code>rings/pressed.json</code> — 压着走五档灯面，一起留着（含 t、rgb、hex、停档标记与螺旋复现说明）</li>
+          <li><code>rings/following.json</code> — 照着走五档灯面，留在另一圈上（起止与压着走相同）</li>
+          <li><code>rings-ledger.js</code> — 两圈唯一台账数据源与差值/加总辅助函数（零依赖 ESM）</li>
+          <li><code>verify-rings.mjs</code> — 133 项断言的独立校验器：全部题面算术 + JSON 一致性 + 库螺旋复现</li>
+          <li><code>test/dim-helix-test.js</code> — 纳入 <code>npm test</code> 的 vitest 套件（含本页标记检查与校验器退出码）</li>
+          <li><code>index.html</code> — 本页：双环五档、台账、题面原账与滑块推程</li>
+        </ul>
+        <pre class="cmd" style="margin-top:14px"># 独立校验（零依赖台账部分随时可跑；装依赖后附带库复现）
+node verify-rings.mjs
+
+# 完整测试套件（含 dim-helix-test）
+npm test
+
+# 代码风格
+npm run lint</pre>
+      </div>
+      <div class="card">
+        <ul class="fact-list">
+          <li><strong>停档：</strong>灯收到 232、96、40 就停在这一档（第五档），两套在终点重新碰上。</li>
+          <li><strong>压着走的蓝</strong>在一半和四分之三都是 0，这两档连着。</li>
+          <li><strong>照着走的蓝</strong>只在四分之三是 0，一半还是 4。</li>
+          <li><strong>照着走的绿</strong>先升到 108 再回到 96，108 是这五档里最高的一档。</li>
+          <li><strong>压着走的绿</strong>从 48 收到 96，五档依次变大，没有回头。</li>
+          <li><strong>总涨幅：</strong>红两圈都是 216；三路加总两圈都是 272；差异只在分段走法。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    dim-helix-lab · 基于 d3-interpolate v3.0.2 的两圈五档灯面台账 · 数据、校验脚本与测试均在 /workspace 仓库内
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DATA = {
+    pressed: [[16, 48, 32], [18, 58, 15], [47, 74, 0], [122, 87, 0], [232, 96, 40]],
+    following: [[16, 48, 32], [29, 82, 25], [71, 105, 4], [145, 108, 0], [232, 96, 40]]
+  };
+  var ORDINAL = ["第一档", "第二档", "第三档", "第四档", "第五档"];
+  var POSITION = ["出发", "四分之一", "一半", "四分之三", "终点"];
+  var TIMES = [0, 0.25, 0.5, 0.75, 1];
+
+  function hexOf(c) {
+    return "#" + c.map(function (v) { return v.toString(16).padStart(2, "0"); }).join("");
+  }
+  // 与仓库 piecewise(interpolateRgb, 五档色) 同构：t*4 定位段，段内线性插值。
+  function colorAt(ring, t) {
+    var scaled = t * 4;
+    var i = Math.max(0, Math.min(3, Math.floor(scaled)));
+    var u = scaled - i;
+    var a = DATA[ring][i], b = DATA[ring][i + 1];
+    return a.map(function (v, k) { return Math.round(v + (b[k] - v) * u); });
+  }
+  function nearestTier(t) {
+    var best = 0, bestDist = Infinity;
+    TIMES.forEach(function (time, i) {
+      var d = Math.abs(time - t);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return {index: best, exact: bestDist < 0.002};
+  }
+
+  var slider = document.getElementById("push-t");
+  var positionLine = document.getElementById("push-position");
+
+  function render() {
+    var t = parseFloat(slider.value);
+    ["pressed", "following"].forEach(function (id) {
+      var c = colorAt(id, t);
+      var rgb = "rgb(" + c.join(",") + ")";
+      var disc = document.getElementById("disc-" + id);
+      var dot = document.getElementById("dot-" + id);
+      var out = document.getElementById("readout-" + id);
+      var ringLine = document.getElementById("ring-readout-" + id);
+      if (disc) disc.setAttribute("fill", rgb);
+      if (dot) dot.style.background = rgb;
+      if (out) out.textContent = "t = " + t.toFixed(3) + " · " + rgb + " · " + hexOf(c);
+      if (ringLine) ringLine.textContent = "滑块当前：" + rgb + " · " + hexOf(c);
+    });
+    var near = nearestTier(t);
+    if (positionLine) {
+      positionLine.textContent = near.exact
+        ? "正对 " + ORDINAL[near.index] + "（" + POSITION[near.index] + "，t = " + TIMES[near.index] + "）——两圈分别落在该档灯面。"
+        : "位于 " + ORDINAL[near.index] + " 与 " + ORDINAL[near.index + 1] + " 之间，两圈沿各自五档关键帧直线过渡。";
+    }
+  }
+  slider.addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>
